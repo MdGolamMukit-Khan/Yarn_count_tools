@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yarn Count Converter &amp; Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#08120d;--card:#0f1c15;--in:#0b1610;--tx:#dfe7e2;--sv:#b9c4be;--gd:#d9b44a;--gl:#f0d78a;--gr:#14573a;--bd:#25402f;--er:#f97066}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:520px;margin:auto}
+h1{margin:0 0 12px;font-size:1.3rem;color:var(--gd)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;font-size:1rem;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--sv)}
+.tabs button.on{background:var(--gr);border-color:var(--gd);color:var(--gl)}
+.card{padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+label{display:block;margin:10px 0 4px;font-size:.85rem;color:var(--sv)}
+input,select{width:100%;padding:10px;font-size:1rem;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx)}
+input:focus,select:focus{outline:none;border-color:var(--gd)}
+.row{display:flex;gap:8px}.row>:first-child{flex:2}.row>:last-child{flex:1}
+table{width:100%;margin-top:8px;border-collapse:collapse}
+td{padding:8px 4px;border-bottom:1px solid var(--bd);color:var(--sv)}
+td+td{text-align:right;font-variant-numeric:tabular-nums;color:var(--gl)}
+tr.h td{padding-top:16px;border-bottom:1px solid var(--gd);font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gd)}
+.btn{width:100%;margin-top:14px;padding:12px;font-size:1rem;border:1px solid var(--gd);border-radius:8px;background:linear-gradient(#1b6b48,#14573a);color:var(--gl)}
+.res{margin-top:12px;font-weight:600;color:var(--gl)}
+small{display:block;margin-top:12px;color:var(--sv)}
+.err{color:var(--er)}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🧵 Yarn Count Tools</h1>
+<div class="tabs">
+  <button id="tab1" class="on">Converter</button>
+  <button id="tab2">Calculator</button>
+</div>
+
+<section id="page1" class="card">
+  <label for="cs">I have this unit</label>
+  <select id="cs"></select>
+  <label for="cv">Count</label>
+  <input id="cv" type="number" inputmode="decimal" min="0" step="any" value="30">
+  <table id="ct"></table>
+</section>
+
+<section id="page2" class="card" hidden>
+  <label for="ks">Count system</label>
+  <select id="ks"></select>
+  <label for="kc">Count</label>
+  <input id="kc" type="number" inputmode="decimal" min="0" step="any">
+  <label for="kl">Length</label>
+  <div class="row">
+    <input id="kl" type="number" inputmode="decimal" min="0" step="any">
+    <select id="klu"></select>
+  </div>
+  <label for="kw">Weight</label>
+  <div class="row">
+    <input id="kw" type="number" inputmode="decimal" min="0" step="any">
+    <select id="kwu"></select>
+  </div>
+  <button class="btn" id="go">Calculate</button>
+  <div class="res" id="out"></div>
+  <small>Fill any two fields and leave the third empty.</small>
+</section>
+</main>
+
+<script>
+const POUND = 453.59237;
+const YARD = 0.9144;
+
+function texOfHank(yards) {
+  return POUND / (yards * YARD / 1000);
+}
+
+const SYSTEMS = [
+  { name: "Tex", direct: true, factor: 1 },
+  { name: "Denier (Den)", direct: true, factor: 1 / 9 },
+  { name: "Jute (lb/spindle)", direct: true, factor: texOfHank(14400) },
+  { name: "Mic (µg/inch)", direct: true, factor: 1 / 25.4 },
+  { name: "English cotton count (Ne)", direct: false, factor: texOfHank(840) },
+  { name: "Metric count (Nm)", direct: false, factor: 1000 },
+  { name: "Worsted count (Nw)", direct: false, factor: texOfHank(560) },
+  { name: "Woolen count (Yorkshire)", direct: false, factor: texOfHank(256) }
+];
+
+const LENGTH = { mm: 0.001, inch: 0.0254, m: 1, yd: YARD, km: 1000 };
+const WEIGHT = { mg: 0.001, grain: 0.06479891, g: 1, oz: 28.349523, lb: POUND, kg: 1000 };
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function toTex(system, count) {
+  if (system.direct) {
+    return system.factor * count;
+  } else {
+    return system.factor / count;
+  }
+}
+
+function fromTex(system, tex) {
+  if (system.direct) {
+    return tex / system.factor;
+  } else {
+    return system.factor / tex;
+  }
+}
+
+function format(number) {
+  return number.toLocaleString("en", { maximumSignificantDigits: 5 });
+}
+
+function systemOptions(selectedIndex) {
+  const titles = ["Direct", "Indirect"];
+  let html = "";
+  for (let g = 0; g < 2; g++) {
+    const wantDirect = (g === 0);
+    html += '<optgroup label="' + titles[g] + '">';
+    for (let i = 0; i < SYSTEMS.length; i++) {
+      if (SYSTEMS[i].direct === wantDirect) {
+        let selected = "";
+        if (i === selectedIndex) {
+          selected = " selected";
+        }
+        html += '<option value="' + i + '"' + selected + ">" + SYSTEMS[i].name + "</option>";
+      }
+    }
+    html += "</optgroup>";
+  }
+  return html;
+}
+
+function unitOptions(units, selectedName) {
+  let html = "";
+  for (const name in units) {
+    let selected = "";
+    if (name === selectedName) {
+      selected = " selected";
+    }
+    html += "<option" + selected + ">" + name + "</option>";
+  }
+  return html;
+}
+
+function showConverter() {
+  const system = SYSTEMS[$("cs").value];
+  const count = parseFloat($("cv").value);
+
+  if (!(count > 0)) {
+    $("ct").innerHTML = '<tr><td class="err">Enter a number greater than 0</td></tr>';
+    return;
+  }
+
+  const tex = toTex(system, count);
+  const titles = ["Direct", "Indirect"];
+  let html = "";
+  for (let g = 0; g < 2; g++) {
+    const wantDirect = (g === 0);
+    html += '<tr class="h"><td colspan="2">' + titles[g] + "</td></tr>";
+    for (let i = 0; i < SYSTEMS.length; i++) {
+      const other = SYSTEMS[i];
+      if (other.direct === wantDirect && other !== system) {
+        html += "<tr><td>" + other.name + "</td><td>" + format(fromTex(other, tex)) + "</td></tr>";
+      }
+    }
+  }
+  $("ct").innerHTML = html;
+}
+
+function calculate() {
+  const system = SYSTEMS[$("ks").value];
+  const lengthUnit = $("klu").value;
+  const weightUnit = $("kwu").value;
+  const count = parseFloat($("kc").value);
+  const length = parseFloat($("kl").value);
+  const weight = parseFloat($("kw").value);
+  const out = $("out");
+
+  const values = [count, length, weight];
+  let filled = 0;
+  let allPositive = true;
+  for (let i = 0; i < values.length; i++) {
+    if (!isNaN(values[i])) {
+      filled++;
+      if (values[i] <= 0) {
+        allPositive = false;
+      }
+    }
+  }
+
+  if (filled !== 2 || !allPositive) {
+    out.className = "res err";
+    out.textContent = "Fill exactly two fields with numbers greater than 0.";
+    return;
+  }
+  out.className = "res";
+
+  if (isNaN(count)) {
+    const lengthMetres = length * LENGTH[lengthUnit];
+    const weightGrams = weight * WEIGHT[weightUnit];
+    const tex = weightGrams / (lengthMetres / 1000);
+    out.textContent = "Count = " + format(fromTex(system, tex)) + " " + system.name;
+  } else if (isNaN(weight)) {
+    const tex = toTex(system, count);
+    const grams = tex * (length * LENGTH[lengthUnit]) / 1000;
+    out.textContent = "Weight = " + format(grams / WEIGHT[weightUnit]) + " " + weightUnit;
+  } else {
+    const tex = toTex(system, count);
+    const metres = (weight * WEIGHT[weightUnit]) / tex * 1000;
+    out.textContent = "Length = " + format(metres / LENGTH[lengthUnit]) + " " + lengthUnit;
+  }
+}
+
+function showTab(number) {
+  $("page1").hidden = (number !== 1);
+  $("page2").hidden = (number !== 2);
+  if (number === 1) {
+    $("tab1").className = "on";
+    $("tab2").className = "";
+  } else {
+    $("tab1").className = "";
+    $("tab2").className = "on";
+  }
+}
+
+$("cs").innerHTML = systemOptions(4);
+$("ks").innerHTML = systemOptions(4);
+$("klu").innerHTML = unitOptions(LENGTH, "m");
+$("kwu").innerHTML = unitOptions(WEIGHT, "g");
+
+$("cs").addEventListener("change", showConverter);
+$("cv").addEventListener("input", showConverter);
+$("go").addEventListener("click", calculate);
+$("tab1").addEventListener("click", function () { showTab(1); });
+$("tab2").addEventListener("click", function () { showTab(2); });
+
+showConverter();
+</script>
+</body>
+</html>
