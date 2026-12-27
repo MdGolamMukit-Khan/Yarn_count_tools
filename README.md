@@ -3,7 +3,7 @@
 A yarn count **converter** and **calculator** for textile engineers and students.
 Available as Python program and as a mobile-friendly web page.
 
-**Live demo:** https://mdgolammukit-khan.github.io/Yarn_count_tools
+**Link:** https://mdgolammukit-khan.github.io/Yarn_count_tools
 
 ## Features
 
@@ -35,7 +35,7 @@ For the calculator, `Tex = weight (g) / length (km)`.
 ## Usage
 
 ### Web version
-Open `index.html` in a browser, or use the live demo link above.
+Open `index.html` in a browser, or use the live link above.
 
 ### Python version
 Requires Python 3.
