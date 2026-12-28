@@ -1,8 +1,44 @@
-from yarn_count_converter import SYSTEMS, to_tex, from_tex
+POUND = 453.59237
+YARD = 0.9144
+
+
+def tex_of_hank(yards):
+    return POUND / (yards * YARD / 1000)
+
+
+DIRECT = {
+    "Tex": 1.0,
+    "Denier (Den)": 1 / 9,
+    "Jute (lb/spindle)": tex_of_hank(14400),
+    "Mic (ug/inch)": 1 / 25.4,
+}
+
+INDIRECT = {
+    "English cotton count (Ne)": tex_of_hank(840),
+    "Metric count (Nm)": 1000.0,
+    "Worsted count (Nw)": tex_of_hank(560),
+    "Woolen count (Yorkshire)": tex_of_hank(256),
+}
+
+SYSTEMS = list(DIRECT) + list(INDIRECT)
 
 LENGTH = {"mm": 0.001, "inch": 0.0254, "m": 1.0, "yd": 0.9144, "km": 1000.0}
 WEIGHT = {"mg": 0.001, "grain": 0.06479891, "g": 1.0,
           "oz": 28.349523, "lb": 453.59237, "kg": 1000.0}
+
+
+def to_tex(system, count):
+    if system in DIRECT:
+        return DIRECT[system] * count
+    else:
+        return INDIRECT[system] / count
+
+
+def from_tex(system, tex):
+    if system in DIRECT:
+        return tex / DIRECT[system]
+    else:
+        return INDIRECT[system] / tex
 
 
 def find_count(system, length_m, weight_g):
